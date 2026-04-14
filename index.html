@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Triangle Agility Group</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f5f5f5;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+    .container {
+      max-width: 600px;
+      width: 100%;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 24px;
+      color: #333;
+    }
+    .upload-area {
+      border: 2px dashed #ccc;
+      border-radius: 12px;
+      padding: 40px;
+      text-align: center;
+      background: #fff;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .upload-area:hover, .upload-area.dragover {
+      border-color: #6366f1;
+    }
+    .upload-area p {
+      color: #666;
+      margin-bottom: 12px;
+    }
+    .upload-area input[type="file"] { display: none; }
+    .form-row {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .field {
+      flex: 1;
+    }
+    .field label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 600;
+      color: #333;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+    }
+    .preview {
+      margin-top: 16px;
+      display: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .preview img {
+      max-height: 120px;
+      border-radius: 8px;
+    }
+    .btn {
+      display: block;
+      width: 100%;
+      margin-top: 16px;
+      padding: 12px;
+      background: #6366f1;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .btn:hover { background: #4f46e5; }
+    .btn:disabled { background: #a5a5a5; cursor: not-allowed; }
+    .result {
+      margin-top: 24px;
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px;
+      color: #333;
+      display: none;
+      overflow-x: auto;
+    }
+    .result table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    .result thead {
+      background: #6366f1;
+      color: #fff;
+    }
+    .result th {
+      font-weight: 600;
+      padding: 10px 14px;
+      text-align: left;
+    }
+    .result td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #f0f0f0;
+      color: #444;
+    }
+    .result tbody tr:nth-child(even) {
+      background: #f8f8ff;
+    }
+    .result tbody tr:hover {
+      background: #eef0ff;
+    }
+    .result td:first-child {
+      font-weight: 700;
+      color: #6366f1;
+    }
+    .result .saved-msg {
+      margin-top: 12px;
+      color: #16a34a;
+      font-size: 14px;
+    }
+    .spinner {
+      display: none;
+      text-align: center;
+      margin-top: 24px;
+      color: #666;
+    }
+    .scoreboard {
+      margin-top: 40px;
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px;
+      overflow-x: auto;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+    .scoreboard h2 {
+      font-size: 18px;
+      font-weight: 700;
+      color: #333;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid #6366f1;
+    }
+    .scoreboard table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .scoreboard thead {
+      background: #6366f1;
+      color: #fff;
+    }
+    .scoreboard th {
+      font-weight: 600;
+      padding: 10px 14px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .scoreboard th:first-child {
+      text-align: left;
+    }
+    .scoreboard td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #f0f0f0;
+      color: #444;
+      text-align: center;
+    }
+    .scoreboard td:first-child {
+      text-align: left;
+      font-weight: 600;
+      color: #333;
+    }
+    .scoreboard tbody tr:nth-child(even) {
+      background: #f8f8ff;
+    }
+    .scoreboard tbody tr:hover {
+      background: #eef0ff;
+    }
+    .scoreboard .score-nq { color: #dc2626; font-style: italic; }
+    .scoreboard .score-absent { color: #9ca3af; font-style: italic; }
+    .scoreboard .score-missing { color: #f59e0b; font-style: italic; }
+    .scoreboard .score-empty { color: #d1d5db; }
+    .scoreboard td.editable { cursor: pointer; position: relative; }
+    .scoreboard td.editable:hover { background: #eef0ff; }
+    .scoreboard .score-input {
+      width: 60px; padding: 2px 4px; border: 2px solid #6366f1;
+      border-radius: 4px; font-size: 13px; text-align: center;
+    }
+    .all-runs {
+      margin-top: 40px;
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px;
+      overflow-x: auto;
+      display: none;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+    .all-runs h2 {
+      font-size: 18px;
+      font-weight: 700;
+      color: #333;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid #6366f1;
+    }
+    .all-runs table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .all-runs thead {
+      background: #6366f1;
+      color: #fff;
+    }
+    .all-runs th {
+      font-weight: 600;
+      padding: 10px 14px;
+      text-align: left;
+      white-space: nowrap;
+    }
+    .all-runs td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #f0f0f0;
+      color: #444;
+    }
+    .all-runs tbody tr:nth-child(even) {
+      background: #f8f8ff;
+    }
+    .all-runs tbody tr:hover {
+      background: #eef0ff;
+    }
+    .all-runs td:first-child {
+      font-weight: 700;
+      color: #6366f1;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Triangle Agility Group</h1>
+
+    <div class="form-row">
+      <div class="field">
+        <label for="trialId">Trial ID</label>
+        <input type="text" id="trialId" placeholder="e.g. march_2026">
+      </div>
+      <div class="field">
+        <label for="runId">Run ID</label>
+        <input type="text" id="runId" placeholder="Enter run ID">
+      </div>
+      <div class="field">
+        <label for="level">Level</label>
+        <select id="level">
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="upload-area" id="dropzone">
+      <p>Drag & drop images or a CSV roster here, or click to select</p>
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/gif,image/webp,.csv" multiple>
+    </div>
+
+    <div class="preview" id="preview"></div>
+
+    <button class="btn" id="analyzeBtn" disabled>Analyze Images</button>
+
+    <div class="spinner" id="spinner">Analyzing image...</div>
+
+    <div class="scoreboard">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;border-bottom:2px solid #6366f1;margin-bottom:16px">
+        <h2 style="margin:0;padding:0;border:none">Scoreboard</h2>
+        <div style="display:flex;align-items:center;gap:8px">
+          <label for="scoreboardTrial" style="font-weight:600;font-size:14px;color:#555">Trial</label>
+          <select id="scoreboardTrial" style="padding:6px 10px;border:1px solid #ccc;border-radius:6px;font-size:14px">
+            <option value="">-- select --</option>
+          </select>
+          <label for="scoreboardLevel" style="font-weight:600;font-size:14px;color:#555">Level</label>
+          <select id="scoreboardLevel" style="padding:6px 10px;border:1px solid #ccc;border-radius:6px;font-size:14px">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+          </select>
+        </div>
+      </div>
+      <div id="scoreboardContent"><p style="color:#999;font-size:14px">No data yet.</p></div>
+      <button class="btn" id="exportBtn" style="margin-top:12px;background:#16a34a">Export Trial to CSV</button>
+    </div>
+
+    <div class="scoreboard" style="margin-top:24px">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;border-bottom:2px solid #6366f1;margin-bottom:16px">
+        <h2 style="margin:0;padding:0;border:none">Dog Lookup</h2>
+        <div style="display:flex;align-items:center;gap:8px">
+          <label for="dogLookupTrial" style="font-weight:600;font-size:14px;color:#555">Trial</label>
+          <select id="dogLookupTrial" style="padding:6px 10px;border:1px solid #ccc;border-radius:6px;font-size:14px">
+            <option value="">-- select --</option>
+          </select>
+          <label for="dogLookupDog" style="font-weight:600;font-size:14px;color:#555">Dog</label>
+          <select id="dogLookupDog" style="padding:6px 10px;border:1px solid #ccc;border-radius:6px;font-size:14px">
+            <option value="">-- select trial first --</option>
+          </select>
+        </div>
+      </div>
+      <div id="dogLookupContent"><p style="color:#999;font-size:14px">Select a trial and dog to view scores.</p></div>
+    </div>
+
+    <div class="result" id="result"></div>
+
+    <div class="all-runs" id="allRuns">
+      <h2>All Saved Runs</h2>
+      <table>
+        <thead><tr><th>Place</th><th>Dog</th><th>Handler</th><th>Time</th><th>Faults</th><th>Score</th><th>Date</th><th>Level</th><th>Run ID</th></tr></thead>
+        <tbody id="allRunsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const dropzone = document.getElementById('dropzone')
+    const fileInput = document.getElementById('fileInput')
+    const preview = document.getElementById('preview')
+    const analyzeBtn = document.getElementById('analyzeBtn')
+    const spinner = document.getElementById('spinner')
+    const result = document.getElementById('result')
+    const runIdInput = document.getElementById('runId')
+    const levelSelect = document.getElementById('level')
+    const trialIdInput = document.getElementById('trialId')
+
+    let selectedFiles = []
+    let isCsvUpload = false
+
+    dropzone.addEventListener('click', () => fileInput.click())
+    dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover') })
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'))
+    dropzone.addEventListener('drop', e => {
+      e.preventDefault()
+      dropzone.classList.remove('dragover')
+      handleFiles(e.dataTransfer.files)
+    })
+    fileInput.addEventListener('change', () => handleFiles(fileInput.files))
+
+    function handleFiles(files) {
+      selectedFiles = [...files]
+      preview.innerHTML = ''
+      preview.style.display = 'flex'
+
+      // Check if a CSV file was selected
+      isCsvUpload = selectedFiles.length === 1 && selectedFiles[0].name.toLowerCase().endsWith('.csv')
+
+      if (isCsvUpload) {
+        const p = document.createElement('p')
+        p.style.cssText = 'color:#333;font-size:14px;margin:8px 0'
+        p.textContent = 'CSV roster selected: ' + selectedFiles[0].name
+        preview.appendChild(p)
+        analyzeBtn.textContent = 'Upload Roster'
+      } else {
+        for (const file of selectedFiles) {
+          const img = document.createElement('img')
+          const reader = new FileReader()
+          reader.onload = e => { img.src = e.target.result }
+          reader.readAsDataURL(file)
+          preview.appendChild(img)
+        }
+        analyzeBtn.textContent = 'Analyze Images'
+      }
+      analyzeBtn.disabled = false
+      result.style.display = 'none'
+    }
+
+    async function loadTrialIds() {
+      const res = await fetch('/trial-ids')
+      const ids = await res.json()
+      const sel = document.getElementById('scoreboardTrial')
+      const current = sel.value
+      sel.innerHTML = '<option value="">-- select --</option>'
+      for (const id of ids) {
+        const opt = document.createElement('option')
+        opt.value = id
+        opt.textContent = id
+        sel.appendChild(opt)
+      }
+      // Restore previous selection if it still exists
+      if (current && ids.includes(current)) {
+        sel.value = current
+      }
+    }
+
+    function renderScoreTable(entries, runIds) {
+      if (!entries.length) return '<p style="color:#999;font-size:14px">No data yet.</p>'
+      let html = '<table><thead><tr><th>Handler</th><th>Dog</th>'
+      for (const rid of runIds) html += `<th>${rid}</th>`
+      html += '<th>Total</th></tr></thead><tbody>'
+      for (const entry of entries) {
+        html += `<tr><td>${entry.handler_name}</td><td>${entry.dog_name}</td>`
+        let total = 0
+        for (const rid of runIds) {
+          const s = entry.scores[rid]
+          const id = entry.ids[rid]
+          if (s == null) {
+            html += '<td class="score-empty">—</td>'
+          } else {
+            let cls = 'editable'
+            if (s === 1000) cls += ' score-missing'
+            else if (s === 100) cls += ' score-nq'
+            html += `<td class="${cls}" data-id="${id}" data-score="${s}" onclick="editScore(this)">${s}</td>`
+            total += s
+          }
+        }
+        html += `<td style="font-weight:700;color:#6366f1">${Math.round(total * 100) / 100}</td>`
+        html += '</tr>'
+      }
+      html += '</tbody></table>'
+      return html
+    }
+
+    function editScore(td) {
+      if (td.querySelector('input')) return
+      const id = td.dataset.id
+      const oldScore = td.dataset.score
+      td.innerHTML = ''
+
+      const wrap = document.createElement('div')
+      wrap.style.cssText = 'display:flex;align-items:center;gap:4px;justify-content:center'
+
+      const input = document.createElement('input')
+      input.type = 'number'
+      input.className = 'score-input'
+      input.value = oldScore
+
+      const saveBtn = document.createElement('button')
+      saveBtn.textContent = 'Save'
+      saveBtn.style.cssText = 'padding:2px 6px;font-size:11px;background:#16a34a;color:#fff;border:none;border-radius:4px;cursor:pointer'
+
+      const delBtn = document.createElement('button')
+      delBtn.textContent = 'Del'
+      delBtn.style.cssText = 'padding:2px 6px;font-size:11px;background:#dc2626;color:#fff;border:none;border-radius:4px;cursor:pointer'
+
+      wrap.appendChild(input)
+      wrap.appendChild(saveBtn)
+      wrap.appendChild(delBtn)
+      td.appendChild(wrap)
+      input.focus()
+      input.select()
+
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { td.innerHTML = oldScore }
+        if (e.key === 'Enter') { e.preventDefault(); saveBtn.click() }
+      })
+
+      td.addEventListener('focusout', e => {
+        if (td.contains(e.relatedTarget)) return
+        setTimeout(() => {
+          if (!td.contains(document.activeElement)) td.innerHTML = oldScore
+        }, 100)
+      })
+
+      saveBtn.addEventListener('click', async () => {
+        const newScore = parseFloat(input.value)
+        if (isNaN(newScore)) { td.innerHTML = oldScore; return }
+        if (newScore == oldScore) { td.innerHTML = oldScore; return }
+        try {
+          const res = await fetch('/runs/' + id, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ score: newScore })
+          })
+          const data = await res.json()
+          if (data.error) throw new Error(data.error)
+          await loadScoreboard()
+          await loadAllRuns()
+        } catch (err) {
+          alert('Failed to update: ' + err.message)
+          td.innerHTML = oldScore
+        }
+      })
+
+      delBtn.addEventListener('click', async () => {
+        if (!confirm('Delete this score?')) return
+        try {
+          const res = await fetch('/runs/' + id, { method: 'DELETE' })
+          const data = await res.json()
+          if (data.error) throw new Error(data.error)
+          await loadScoreboard()
+          await loadAllRuns()
+        } catch (err) {
+          alert('Failed to delete: ' + err.message)
+        }
+      })
+    }
+
+    async function loadScoreboard() {
+      const level = document.getElementById('scoreboardLevel').value
+      const trialId = document.getElementById('scoreboardTrial').value
+      const res = await fetch(`/scoreboard?level=${level}&trial_id=${encodeURIComponent(trialId)}`)
+      const { runIds, large, small } = await res.json()
+      const el = document.getElementById('scoreboardContent')
+      if (!runIds.length) {
+        el.innerHTML = '<p style="color:#999;font-size:14px">No data yet.</p>'
+        return
+      }
+      let html = '<h3 style="margin:16px 0 8px;color:#333">Large/Intermediate (20"+)</h3>'
+      html += renderScoreTable(large, runIds)
+      html += '<h3 style="margin:24px 0 8px;color:#333">Small/Intermediate (4"–16")</h3>'
+      html += renderScoreTable(small, runIds)
+      el.innerHTML = html
+    }
+
+    async function loadAllRuns() {
+      const res = await fetch('/runs')
+      const rows = await res.json()
+      const tbody = document.getElementById('allRunsBody')
+      const allRuns = document.getElementById('allRuns')
+      if (rows.length === 0) return
+      tbody.innerHTML = rows.map(r => `<tr>
+        <td>${r.place ?? ''}</td>
+        <td>${r.dog_name ?? ''}</td>
+        <td>${r.handler_name ?? ''}</td>
+        <td>${r.time_seconds ?? ''}</td>
+        <td>${r.faults ?? ''}</td>
+        <td>${r.score ?? ''}</td>
+        <td>${r.date ?? ''}</td>
+        <td>${r.level ?? ''}</td>
+        <td>${r.run_id ?? ''}</td>
+      </tr>`).join('')
+      allRuns.style.display = 'block'
+    }
+
+    document.getElementById('scoreboardLevel').addEventListener('change', loadScoreboard)
+    document.getElementById('scoreboardTrial').addEventListener('change', loadScoreboard)
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const trialId = document.getElementById('scoreboardTrial').value
+      if (!trialId) { alert('Please select a Trial first'); return }
+      window.location.href = `/scoreboard/export?trial_id=${encodeURIComponent(trialId)}`
+    })
+
+    // Dog Lookup
+    const dogLookupTrial = document.getElementById('dogLookupTrial')
+    const dogLookupDog = document.getElementById('dogLookupDog')
+
+    async function loadDogLookupTrials() {
+      const res = await fetch('/trial-ids')
+      const ids = await res.json()
+      const current = dogLookupTrial.value
+      dogLookupTrial.innerHTML = '<option value="">-- select --</option>'
+      for (const id of ids) {
+        const opt = document.createElement('option')
+        opt.value = id
+        opt.textContent = id
+        dogLookupTrial.appendChild(opt)
+      }
+      if (current && ids.includes(current)) dogLookupTrial.value = current
+    }
+
+    async function loadDogList() {
+      const trialId = dogLookupTrial.value
+      dogLookupDog.innerHTML = '<option value="">-- select --</option>'
+      document.getElementById('dogLookupContent').innerHTML = '<p style="color:#999;font-size:14px">Select a dog to view scores.</p>'
+      if (!trialId) return
+      const res = await fetch(`/dogs?trial_id=${encodeURIComponent(trialId)}`)
+      const dogs = await res.json()
+      for (const d of dogs) {
+        const opt = document.createElement('option')
+        opt.value = JSON.stringify({ handler_name: d.handler_name, dog_name: d.dog_name })
+        opt.textContent = `${d.dog_name} (${d.handler_name})`
+        dogLookupDog.appendChild(opt)
+      }
+    }
+
+    async function loadDogScores() {
+      const trialId = dogLookupTrial.value
+      const val = dogLookupDog.value
+      const el = document.getElementById('dogLookupContent')
+      if (!trialId || !val) {
+        el.innerHTML = '<p style="color:#999;font-size:14px">Select a dog to view scores.</p>'
+        return
+      }
+      const { handler_name, dog_name } = JSON.parse(val)
+      const res = await fetch(`/dog-scores?trial_id=${encodeURIComponent(trialId)}&handler_name=${encodeURIComponent(handler_name)}&dog_name=${encodeURIComponent(dog_name)}`)
+      const { runIds, levels } = await res.json()
+      if (!runIds || !runIds.length) {
+        el.innerHTML = '<p style="color:#999;font-size:14px">No scores found.</p>'
+        return
+      }
+      let html = `<h3 style="margin:8px 0;color:#333">${dog_name} — ${handler_name}</h3>`
+      html += '<table><thead><tr><th>Level</th>'
+      for (const rid of runIds) html += `<th>${rid}</th>`
+      html += '<th>Total</th></tr></thead><tbody>'
+      const sortedLevels = Object.keys(levels).sort()
+      for (const lvl of sortedLevels) {
+        html += `<tr><td style="font-weight:600">${lvl}</td>`
+        let total = 0
+        for (const rid of runIds) {
+          const s = levels[lvl][rid]
+          if (s == null) {
+            html += '<td class="score-empty">—</td>'
+          } else if (s === 1000) {
+            html += '<td class="score-missing">1000</td>'
+            total += 1000
+          } else if (s === 100) {
+            html += '<td class="score-nq">100</td>'
+            total += 100
+          } else {
+            html += `<td>${s}</td>`
+            total += s
+          }
+        }
+        html += `<td style="font-weight:700;color:#6366f1">${Math.round(total * 100) / 100}</td></tr>`
+      }
+      html += '</tbody></table>'
+      el.innerHTML = html
+    }
+
+    dogLookupTrial.addEventListener('change', loadDogList)
+    dogLookupDog.addEventListener('change', loadDogScores)
+
+    loadTrialIds().then(() => {
+      loadScoreboard()
+      loadDogLookupTrials()
+    })
+    loadAllRuns()
+
+    analyzeBtn.addEventListener('click', async () => {
+      if (!selectedFiles.length) return
+      const trialId = trialIdInput.value.trim()
+      if (!trialId) { alert('Please enter a Trial ID'); return }
+
+      if (isCsvUpload) {
+        // Upload CSV roster — only needs trial_id
+        analyzeBtn.disabled = true
+        spinner.style.display = 'block'
+        spinner.textContent = 'Uploading roster...'
+        result.style.display = 'none'
+
+        const formData = new FormData()
+        formData.append('file', selectedFiles[0])
+        formData.append('trial_id', trialId)
+
+        try {
+          const res = await fetch('/roster', { method: 'POST', body: formData })
+          const data = await res.json()
+          if (data.error) throw new Error(data.error)
+          result.innerHTML = `<p class="saved-msg">Imported ${data.imported} new dog(s) to roster (${data.total} in file)</p>`
+          result.style.display = 'block'
+          await loadTrialIds()
+          await loadDogLookupTrials()
+        } catch (err) {
+          result.textContent = 'Error: ' + err.message
+          result.style.display = 'block'
+        } finally {
+          spinner.style.display = 'none'
+          spinner.textContent = 'Analyzing image...'
+          analyzeBtn.disabled = false
+        }
+        return
+      }
+
+      // Image upload — needs run_id and level too
+      const runId = runIdInput.value.trim()
+      if (!runId) { alert('Please enter a Run ID'); return }
+
+      analyzeBtn.disabled = true
+      spinner.style.display = 'block'
+      result.style.display = 'none'
+
+      const formData = new FormData()
+      for (const file of selectedFiles) {
+        formData.append('images', file)
+      }
+      formData.append('run_id', runId)
+      formData.append('level', levelSelect.value)
+      formData.append('trial_id', trialId)
+
+      try {
+        const res = await fetch('/analyze', { method: 'POST', body: formData })
+        const data = await res.json()
+        if (data.error) throw new Error(data.raw || data.error)
+        const rows = data.rows
+        let html = '<table><thead><tr><th>Place</th><th>Dog</th><th>Handler</th><th>Time</th><th>Faults</th><th>Score</th><th>Date</th></tr></thead><tbody>'
+        for (const row of rows) {
+          html += `<tr><td>${row.place ?? ''}</td><td>${row.dog_name ?? ''}</td><td>${row.handler_name ?? ''}</td><td>${row.time_seconds ?? ''}</td><td>${row.faults ?? ''}</td><td>${row.score ?? ''}</td><td>${row.date ?? ''}</td></tr>`
+        }
+        html += '</tbody></table>'
+        html += `<p class="saved-msg">Saved ${rows.length} scored row(s)`
+        if (data.placeholders > 0) html += ` + ${data.placeholders} roster placeholder(s)`
+        html += ' to database</p>'
+        result.innerHTML = html
+        result.style.display = 'block'
+        await loadTrialIds()
+        await loadScoreboard()
+        await loadAllRuns()
+      } catch (err) {
+        result.textContent = 'Error: ' + err.message
+        result.style.display = 'block'
+      } finally {
+        spinner.style.display = 'none'
+        analyzeBtn.disabled = false
+      }
+    })
+  </script>
+</body>
+</html>
